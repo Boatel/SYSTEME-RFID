@@ -1,0 +1,1544 @@
+[
+    {
+        "id": "11283d8c2191c29e",
+        "type": "tab",
+        "label": "Contrôle d'accès RFID",
+        "disabled": false,
+        "info": "Système de contrôle d'accès par RFID - Groupe 5",
+        "env": []
+    },
+    {
+        "id": "08d82917b329cbad",
+        "type": "ui_template",
+        "z": "11283d8c2191c29e",
+        "group": "ui_group_auth",
+        "name": "Interface Authentification",
+        "order": 2,
+        "width": "0",
+        "height": "0",
+        "format": "<div id=\"auth-interface\" style=\"max-width: 500px; margin: 0 auto; padding: 30px;\">\n  <div style=\"text-align: center; margin-bottom: 40px;\">\n    <h2 style=\"color: white; text-shadow: none !important; margin-bottom: 15px; font-size: 24px; font-weight: 600;\">🔐\n      Contrôle d'Accès Bâtiment</h2>\n    <p style=\"color: rgba(255,255,255,0.9); font-size: 18px; text-shadow: none !important;\">Groupe 6</p>\n  </div>\n\n  <div class=\"pin-display\" id=\"pin-display\">••••</div>\n\n  <div class=\"keypad\">\n    <button class=\"keypad-btn\" onclick=\"addDigit('1')\">1</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('2')\">2</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('3')\">3</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('4')\">4</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('5')\">5</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('6')\">6</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('7')\">7</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('8')\">8</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('9')\">9</button>\n    <button class=\"keypad-btn\" onclick=\"clearPin()\" style=\"background: #ef4444 !important; color: white !important;\">✕</button>\n    <button class=\"keypad-btn\" onclick=\"addDigit('0')\">0</button>\n    <button class=\"keypad-btn\" onclick=\"validatePin()\" style=\"background: #10b981 !important; color: white !important;\">✓</button>\n  </div>\n\n  <div id=\"error-message\"\n    style=\"color: #ef4444; text-align: center; margin-top: 25px; font-weight: 600; font-size: 16px;\"></div>\n</div>\n\n<script>\n  let currentPin = '';\nconst correctPin = '1234';\n\nfunction addDigit(digit) {\n  if (currentPin.length < 4) {\n    currentPin += digit;\n    updateDisplay();\n  }\n}\n\nfunction clearPin() {\n  currentPin = '';\n  updateDisplay();\n  document.getElementById('error-message').textContent = '';\n}\n\nfunction updateDisplay() {\n  const display = document.getElementById('pin-display');\n  let displayText = '';\n  for (let i = 0; i < 4; i++) {\n    if (i < currentPin.length) {\n      displayText += '●';\n    } else {\n      displayText += '○';\n    }\n    if (i < 3) displayText += ' ';\n  }\n  display.textContent = displayText;\n}\n\nfunction validatePin() {\n  if (currentPin.length !== 4) {\n    document.getElementById('error-message').textContent = 'Veuillez saisir 4 chiffres';\n    return;\n  }\n  \n  if (currentPin === correctPin) {\n    document.body.classList.add('authenticated');\n    this.send({payload: {authenticated: true, pin: currentPin}});\n    document.getElementById('error-message').textContent = '';\n  } else {\n    document.getElementById('error-message').textContent = 'Code PIN incorrect';\n    currentPin = '';\n    updateDisplay();\n    const authInterface = document.getElementById('auth-interface');\n    authInterface.style.animation = 'shake 0.5s';\n    setTimeout(() => {\n      authInterface.style.animation = '';\n    }, 500);\n  }\n}\n\ndocument.addEventListener('keydown', function(event) {\n  if (event.key >= '0' && event.key <= '9') {\n    addDigit(event.key);\n  } else if (event.key === 'Enter') {\n    validatePin();\n  } else if (event.key === 'Backspace' || event.key === 'Delete') {\n    clearPin();\n  }\n});\n\nconst style = document.createElement('style');\nstyle.textContent = `\n@keyframes shake {\n  0%, 100% { transform: translateX(0); }\n  25% { transform: translateX(-10px); }\n  75% { transform: translateX(10px); }\n}\n`;\ndocument.head.appendChild(style);\n\nupdateDisplay();\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 290,
+        "y": 120,
+        "wires": [
+            [
+                "5e8fe62fc9260da1"
+            ]
+        ]
+    },
+    {
+        "id": "5e8fe62fc9260da1",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire Authentification",
+        "func": "if (msg.payload && msg.payload.authenticated) {\n    // Stocker l'état d'authentification\n    flow.set('authenticated', true);\n    flow.set('auth_time', Date.now());\n    \n    // Envoyer notification de succès\n    msg.payload = {\n        type: 'success',\n        message: 'Authentification réussie - Accès autorisé'\n    };\n    \n    return [msg, null];\n} else {\n    // Authentification échouée\n    msg.payload = {\n        type: 'error',\n        message: 'Code PIN incorrect'\n    };\n    \n    return [null, msg];\n}\n\nreturn null;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 120,
+        "wires": [
+            [
+                "919cf92180c8b573"
+            ],
+            [
+                "4f69e14b0b706a17"
+            ]
+        ]
+    },
+    {
+        "id": "919cf92180c8b573",
+        "type": "ui_toast",
+        "z": "11283d8c2191c29e",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "Notification Succès",
+        "x": 820,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "4f69e14b0b706a17",
+        "type": "ui_toast",
+        "z": "11283d8c2191c29e",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "name": "Notification Erreur",
+        "x": 820,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "d245d824d7c5e6d0",
+        "type": "ui_button",
+        "z": "11283d8c2191c29e",
+        "name": "Ouvrir Porte",
+        "group": "ad5cb242193abded",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🔓 Ouvrir",
+        "tooltip": "Ouvrir la porte (gâche électrique)",
+        "color": "white",
+        "bgcolor": "#10b981",
+        "className": "btn-success",
+        "icon": "",
+        "payload": "ouvrir",
+        "payloadType": "str",
+        "topic": "door_control",
+        "topicType": "str",
+        "x": 150,
+        "y": 180,
+        "wires": [
+            [
+                "3101d0e41f8f39a7"
+            ]
+        ]
+    },
+    {
+        "id": "8451d4afad3bedd1",
+        "type": "ui_button",
+        "z": "11283d8c2191c29e",
+        "name": "Fermer Porte",
+        "group": "ad5cb242193abded",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🔒 Fermer",
+        "tooltip": "Fermer la porte (moteur pas à pas)",
+        "color": "white",
+        "bgcolor": "#ef4444",
+        "className": "btn-danger",
+        "icon": "",
+        "payload": "fermer",
+        "payloadType": "str",
+        "topic": "door_control",
+        "topicType": "str",
+        "x": 150,
+        "y": 240,
+        "wires": [
+            [
+                "3101d0e41f8f39a7"
+            ]
+        ]
+    },
+    {
+        "id": "3101d0e41f8f39a7",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire Contrôle Porte",
+        "func": "// // Vérifier l'authentification\n// if (!flow.get('authenticated')) {\n//     msg.payload = {\n//         type: 'error',\n//         message: 'Authentification requise'\n//     };\n//     return [null, null, msg];\n\n// }\n\nnode.warn(\"Authentification réussie\");\nconst action = msg.payload;\nlet mqttTopic = '';\nlet mqttPayload = '';\nlet logAction = '';\n\nif (action === 'ouvrir') {\n    mqttTopic = 'groupe_5/porte/ouvrir';\n    mqttPayload = 'OPEN';\n    logAction = 'ouverture_porte';\n    msg.payload = {\n        type: 'success',\n        message: 'Commande d\\'ouverture envoyée'\n    };\n} else if (action === 'fermer') {\n    mqttTopic = 'groupe_5/porte/fermer';\n    mqttPayload = 'CLOSE';\n    logAction = 'fermeture_porte';\n    msg.payload = {\n        type: 'success',\n        message: 'Commande de fermeture envoyée'\n    };\n}\n\n// Préparer le message MQTT\nconst mqttMsg = {\n    topic: mqttTopic,\n    payload: mqttPayload\n};\n\n// Préparer le log admin\nconst logMsg = {\n    topic: 'log_admin',\n    payload: {\n        action_type: logAction,\n        details: `Contrôle porte via dashboard: ${action}`\n    }\n};\n\nreturn [mqttMsg, logMsg, msg];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 220,
+        "wires": [
+            [
+                "8718a1340abf22b4"
+            ],
+            [
+                "29d550130eb45278"
+            ],
+            [
+                "cbb23562607956ba"
+            ]
+        ]
+    },
+    {
+        "id": "8718a1340abf22b4",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Contrôle Porte",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 720,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "cbb23562607956ba",
+        "type": "ui_toast",
+        "z": "11283d8c2191c29e",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "Notification Porte",
+        "x": 510,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "dbbec35b3b90907a",
+        "type": "ui_colour_picker",
+        "z": "11283d8c2191c29e",
+        "name": "Couleur LED",
+        "label": "Couleur",
+        "group": "7d057f824a3671a9",
+        "format": "hex",
+        "outformat": "string",
+        "showSwatch": true,
+        "showPicker": false,
+        "showValue": false,
+        "showHue": false,
+        "showAlpha": false,
+        "showLightness": true,
+        "square": "false",
+        "dynOutput": "false",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "topic": "led_color",
+        "topicType": "str",
+        "className": "",
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [
+                "7dee0f0e69f8cfda"
+            ]
+        ]
+    },
+    {
+        "id": "0904ee508f027f70",
+        "type": "ui_slider",
+        "z": "11283d8c2191c29e",
+        "name": "Intensité LED",
+        "label": "Intensité (%)",
+        "tooltip": "",
+        "group": "7d057f824a3671a9",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "outs": "end",
+        "topic": "led_intensity",
+        "topicType": "str",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "x": 150,
+        "y": 340,
+        "wires": [
+            [
+                "7dee0f0e69f8cfda"
+            ]
+        ]
+    },
+    {
+        "id": "c5fb4e54145b899d",
+        "type": "ui_button",
+        "z": "11283d8c2191c29e",
+        "name": "Appliquer LED",
+        "group": "7d057f824a3671a9",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "💡 Appliquer",
+        "tooltip": "Appliquer la configuration LED",
+        "color": "white",
+        "bgcolor": "#3b82f6",
+        "className": "",
+        "icon": "",
+        "payload": "apply",
+        "payloadType": "str",
+        "topic": "led_apply",
+        "topicType": "str",
+        "x": 160,
+        "y": 460,
+        "wires": [
+            [
+                "12b340b3eec5e780"
+            ]
+        ]
+    },
+    {
+        "id": "7dee0f0e69f8cfda",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire Config LED",
+        "func": "// Stocker la configuration LED en cours\nlet ledConfig = flow.get('led_config') || {color: '#FFFFFF', intensity: 50};\n\nif (msg.topic === 'led_color') {\n    ledConfig.color = msg.payload;\n} else if (msg.topic === 'led_intensity') {\n    ledConfig.intensity = msg.payload;\n}\n\nflow.set('led_config', ledConfig);\n\n// Pas de sortie, juste stockage\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "12b340b3eec5e780",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Appliquer Config LED",
+        "func": "// // Vérifier l'authentification\n// if (!flow.get('authenticated')) {\n//     msg.payload = {\n//         type: 'error',\n//         message: 'Authentification requise'\n//     };\n//     return [null, null, msg];\n// }\n\n// Récupérer la configuration LED\nconst ledConfig = flow.get('led_config') || {color: '#FFFFFF', intensity: 50};\n\n// Préparer le message MQTT\nconst mqttMsg = {\n    topic: 'groupe_5/led/config',\n    payload: JSON.stringify({\n        color: ledConfig.color,\n        intensity: ledConfig.intensity\n    })\n};\n\n// Préparer la mise à jour de la base de données\nconst dbMsg = {\n    topic: 'update_led_config',\n    payload: {\n        couleur: ledConfig.color,\n        intensite: ledConfig.intensity\n    }\n};\n\n// Notification de succès\nconst notifMsg = {\n    payload: {\n        type: 'success',\n        message: `Configuration LED appliquée: ${ledConfig.color} à ${ledConfig.intensity}%`\n    }\n};\n\nreturn [mqttMsg, dbMsg, notifMsg];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 440,
+        "wires": [
+            [
+                "3663eb4dd40728ec"
+            ],
+            [
+                "b9f6e08fe40d9298"
+            ],
+            [
+                "0c82eb370b8f8132"
+            ]
+        ]
+    },
+    {
+        "id": "3663eb4dd40728ec",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Config LED",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 830,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "b9f6e08fe40d9298",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Mise à jour LED DB",
+        "x": 670,
+        "y": 400,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "0c82eb370b8f8132",
+        "type": "ui_toast",
+        "z": "11283d8c2191c29e",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "Notification LED",
+        "x": 680,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "a4efdeacbc163c12",
+        "type": "ui_template",
+        "z": "11283d8c2191c29e",
+        "group": "16bae5d3fea2dd40",
+        "name": "Gestion Utilisateurs",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "format": "<div id=\"users-management\" class=\"user-manager-panel\">\n  <style>\n    /* --- Variables de couleurs (inspirées de ton CSS global) --- */\n    :root {\n      --primary-color: #245aa5;\n      --accent-color: #b800e9;\n      --success-color: #10B981;\n      --danger-color: #EF4444;\n      --warning-color: #F59E0B;\n      --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);\n      --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.15);\n      --border-radius: 10px;\n      --padding-base: 15px;\n      --form-field-margin-bottom: 12px;\n      --text-color-light: #eeeeee;\n      --text-color-dark: #333;\n      --white: #FFFFFF;\n    }\n\n    /* --- Styles Généraux du panneau de gestion des utilisateurs (effet verre) --- */\n    #users-management {\n      background-color: rgba(255, 255, 255, 0.1) !important;\n      border-radius: var(--border-radius);\n      border: 1px solid rgba(255, 255, 255, 0.2);\n      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.1);\n      backdrop-filter: blur(8px);\n      -webkit-backdrop-filter: blur(8px);\n      padding: var(--padding-base);\n      margin: 15px auto;\n      max-width: 800px;\n      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;\n      color: var(--text-color-light);\n      overflow-y: auto;\n      max-height: calc(100vh - 60px);\n    }\n\n    h3, h4 {\n      color: var(--text-color-light);\n      margin-top: 0;\n      margin-bottom: var(--padding-base);\n      text-shadow: 0 0 5px rgba(0,0,0,0.5);\n    }\n\n    /* --- Header Section (Titre et Bouton Ajouter) --- */\n    .header-section {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: var(--padding-base);\n      padding-bottom: var(--padding-base);\n      border-bottom: 1px solid rgba(255, 255, 255, 0.15);\n      flex-wrap: wrap;\n      gap: 10px;\n    }\n\n    .header-section h3 {\n      margin: 0;\n      display: flex;\n      align-items: center;\n      gap: 10px;\n    }\n\n    /* --- Boutons Génériques --- */\n    .btn {\n      padding: 8px 16px;\n      border: none;\n      border-radius: 5px;\n      cursor: pointer;\n      font-size: 0.95em;\n      transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;\n      display: inline-flex;\n      align-items: center;\n      gap: 8px;\n      box-shadow: var(--shadow);\n      white-space: nowrap;\n    }\n\n    .btn:hover {\n      transform: translateY(-2px);\n      box-shadow: var(--shadow-lg);\n    }\n\n    /* Bouton Ajouter (bleu dégradé) */\n    .btn-add-user {\n      background: linear-gradient(45deg, #23a6d5, #245aa5);\n      color: var(--white);\n    }\n\n    .btn-add-user:hover {\n      background: linear-gradient(45deg, #23d5ab, #23a6d5);\n    }\n\n    .btn-cancel {\n      background-color: rgba(255, 255, 255, 0.2);\n      color: var(--text-color-light);\n      border: 1px solid rgba(255, 255, 255, 0.3);\n      box-shadow: none;\n    }\n\n    .btn-cancel:hover {\n      background-color: rgba(255, 255, 255, 0.3);\n      transform: translateY(-1px);\n      box-shadow: none;\n    }\n\n    .btn-save {\n      background-color: var(--success-color);\n      color: var(--white);\n    }\n\n    .btn-save:hover {\n      background-color: #059669;\n    }\n\n    /* --- Tableau des Utilisateurs (effet verre) --- */\n    #users-table-container {\n      overflow-x: auto;\n      margin-bottom: var(--padding-base);\n      border: 1px solid rgba(255, 255, 255, 0.2);\n      border-radius: var(--border-radius);\n      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);\n      background-color: rgba(255, 255, 255, 0.05);\n    }\n\n    #users-table {\n      width: 100%;\n      border-collapse: collapse;\n      color: var(--text-color-light);\n      min-width: 600px;\n    }\n\n    #users-table th,\n    #users-table td {\n      padding: 10px 12px;\n      text-align: left;\n      border-bottom: 1px solid rgba(255, 255, 255, 0.1);\n    }\n\n    /* Ajustement des largeurs minimales pour les colonnes pour qu'elles ne s'écrasent pas */\n    #users-table th:nth-child(1), #users-table td:nth-child(1) { width: 8%; min-width: 50px; }\n    #users-table th:nth-child(2), #users-table td:nth-child(2) { width: 25%; min-width: 120px; }\n    #users-table th:nth-child(3), #users-table td:nth-child(3) { width: 18%; min-width: 100px; }\n    #users-table th:nth-child(4), #users-table td:nth-child(4) { width: 18%; min-width: 100px; }\n    #users-table th:nth-child(5), #users-table td:nth-child(5) { width: 10%; min-width: 70px; }\n    #users-table th:nth-child(6), #users-table td:nth-child(6) { width: 8%; min-width: 60px; }\n    #users-table th:nth-child(7), #users-table td:nth-child(7) { width: 13%; min-width: 80px; text-align: center; }\n\n    #users-table thead th {\n      background-color: rgba(255, 255, 255, 0.1);\n      color: var(--text-color-light);\n      font-weight: bold;\n      text-transform: uppercase;\n      font-size: 0.85em;\n      text-shadow: 0 0 3px rgba(0,0,0,0.3);\n    }\n\n    #users-table tbody tr:hover {\n      background-color: rgba(255, 255, 255, 0.15);\n    }\n\n    #users-table tbody tr:last-child td {\n      border-bottom: none;\n    }\n\n    /* Styles pour Admin et Actif (pastilles) */\n    .status-tag {\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      padding: 5px 10px;\n      border-radius: 20px;\n      font-size: 0.8em;\n      font-weight: bold;\n      color: var(--white);\n      min-width: 60px;\n      text-shadow: none;\n      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);\n    }\n\n    .status-tag.is-yes {\n      background-color: var(--success-color);\n    }\n\n    .status-tag.is-no {\n      background-color: var(--danger-color);\n    }\n\n    /* --- Colonne Actions --- */\n    .action-button {\n      background: none;\n      border: none;\n      font-size: 1.1em;\n      cursor: pointer;\n      margin: 0 3px;\n      transition: transform 0.2s ease, color 0.2s ease, background-color 0.2s ease;\n      padding: 4px;\n      border-radius: 4px;\n      color: var(--text-color-light);\n    }\n\n    .action-button:hover {\n      transform: scale(1.1);\n      background-color: rgba(255, 255, 255, 0.1);\n    }\n\n    .action-button.edit {\n      color: var(--accent-color);\n    }\n\n    .action-button.edit:hover {\n      background-color: rgba(184, 0, 233, 0.15);\n    }\n\n    .action-button.delete {\n      color: var(--danger-color);\n    }\n\n    .action-button.delete:hover {\n      background-color: rgba(239, 68, 68, 0.15);\n    }\n\n    /* --- Formulaire Utilisateur (fond blanc, colonne unique, plus étroit) --- */\n    #user-form {\n      background: var(--white);\n      padding: var(--padding-base);\n      border-radius: var(--border-radius);\n      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\n      display: none;\n      margin-top: var(--padding-base);\n      max-width: 400px;\n      margin-left: auto;\n      margin-right: auto;\n    }\n\n    #user-form h4 {\n      color: var(--text-color-dark);\n      margin-bottom: var(--padding-base);\n      border-bottom: 1px solid #eee;\n      padding-bottom: 10px;\n      text-shadow: none;\n    }\n\n    .form-grid {\n      display: flex;\n      flex-direction: column;\n      gap: 12px;\n      margin-bottom: var(--padding-base);\n    }\n\n    .form-field {\n      display: flex;\n      flex-direction: column;\n    }\n\n    .form-field label {\n      margin-bottom: 6px;\n      font-weight: bold;\n      color: var(--text-color-dark);\n      font-size: 0.9em;\n    }\n\n    .form-field input[type=\"text\"] {\n      padding: 9px 10px;\n      border: 1px solid #ccc;\n      border-radius: 5px;\n      font-size: 0.95em;\n      color: var(--text-color-dark);\n      background-color: var(--white);\n      transition: border-color 0.3s ease, box-shadow 0.3s ease;\n    }\n\n    .form-field input[type=\"text\"]:focus {\n      border-color: var(--primary-color);\n      box-shadow: 0 0 0 3px rgba(36, 90, 165, 0.2);\n      outline: none;\n    }\n\n    .checkbox-field {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n      margin-bottom: var(--form-field-margin-bottom);\n      color: var(--text-color-dark);\n    }\n\n    .checkbox-field input[type=\"checkbox\"] {\n      width: 18px;\n      height: 18px;\n      cursor: pointer;\n      accent-color: var(--primary-color);\n    }\n\n    .checkbox-field label {\n      cursor: pointer;\n    }\n\n    .form-actions {\n      display: flex;\n      justify-content: flex-end;\n      gap: 8px;\n      padding-top: var(--form-field-margin-bottom);\n      border-top: 1px solid #eee;\n    }\n\n    /* --- Styles spécifiques au champ RFID avec bouton de scan --- */\n    .form-field-rfid {\n        position: relative; /* Pour positionner le bouton à l'intérieur */\n        margin-bottom: var(--form-field-margin-bottom);\n    }\n\n    .form-field-rfid input {\n        padding-right: 60px; /* Espace pour le bouton */\n    }\n\n    .form-field-rfid .btn-scan-rfid {\n        position: absolute;\n        right: 1px; /* Légèrement à l'intérieur */\n        top: 29px; /* Aligne avec le haut de l'input après le label */\n        bottom: 1px;\n        height: auto; /* Prend la hauteur restante du champ */\n        padding: 0 10px;\n        background-color: var(--primary-color); /* Bleu pour le bouton scan */\n        color: var(--white);\n        border-radius: 0 var(--border-radius) var(--border-radius) 0; /* Coins arrondis à droite seulement */\n        box-shadow: none; /* Pas d'ombre portée supplémentaire */\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 0.85em; /* Taille de police légèrement plus petite */\n        line-height: 1; /* Pour centrer le texte */\n        cursor: pointer;\n        transition: background-color 0.2s ease;\n    }\n\n    .form-field-rfid .btn-scan-rfid:hover {\n        background-color: #1a4f96; /* Bleu plus foncé au survol */\n        transform: none; /* Pas de translation pour le bouton intégré */\n    }\n\n    .form-field-rfid .help-text {\n        font-size: 0.8em;\n        color: #777; /* Couleur de texte plus foncée pour le formulaire blanc */\n        margin-top: 5px;\n        text-align: center;\n    }\n\n    /* --- Responsive design --- */\n    @media (max-width: 768px) {\n      #users-management {\n        padding: 10px;\n        margin: 10px auto;\n        max-width: 95%;\n      }\n      .header-section {\n        flex-direction: column;\n        align-items: flex-start;\n      }\n      .btn {\n        width: 100%;\n        justify-content: center;\n      }\n      #users-table {\n      }\n      #users-table th,\n      #users-table td {\n        padding: 6px 8px;\n        font-size: 0.8em;\n      }\n      .status-tag {\n        font-size: 0.75em;\n        min-width: 50px;\n      }\n      .action-button {\n        font-size: 1em;\n      }\n      #user-form {\n        max-width: 95%;\n      }\n      .form-field-rfid .btn-scan-rfid {\n          top: 29px;\n          height: calc(100% - 30px);\n      }\n    }\n  </style>\n\n  <div class=\"header-section\">\n    <h3>👥 Gestion des Utilisateurs</h3>\n    <button ng-click=\"showAddUserForm()\" class=\"btn btn-add-user\">➕ Ajouter un Utilisateur</button>\n  </div>\n\n  <div id=\"users-table-container\">\n    <table id=\"users-table\">\n      <thead>\n        <tr>\n          <th>ID</th>\n          <th>Tag RFID</th>\n          <th>Nom</th>\n          <th>Prénom</th>\n          <th>Administrateur</th>\n          <th>Statut</th>\n          <th>Actions</th>\n        </tr>\n      </thead>\n      <tbody id=\"users-tbody\">\n        <tr>\n          <td colspan=\"7\" style=\"text-align: center; padding: 25px; color: var(--text-color-light);\">Chargement...</td>\n        </tr>\n      </tbody>\n    </table>\n  </div>\n\n  <div id=\"user-form\">\n    <h4 id=\"form-title\">Ajouter un utilisateur</h4>\n    <div class=\"form-grid\">\n      <div class=\"form-field\">\n        <label for=\"user-id\">ID Numérique:</label>\n        <input type=\"text\" id=\"user-id\" placeholder=\"Entrez l'ID numérique\">\n      </div>\n      <!-- NOUVELLE STRUCTURE POUR LE CHAMP RFID AVEC BOUTON SCAN -->\n      <div class=\"form-field-rfid\">\n        <label for=\"user-rfid\">Tag RFID:</label>\n        <input type=\"text\" id=\"user-rfid\" placeholder=\"Entrez le tag RFID manuellement\" readonly>\n        <button type=\"button\" class=\"btn btn-scan-rfid\" ng-click=\"startRfidScan()\">\n          <span ng-if=\"!rfidScanning\">SCAN</span>\n          <span ng-if=\"rfidScanning\">...</span>\n          <!-- Vous pouvez ajouter une icône ici si vous avez Font Awesome par exemple: <i class=\"fa fa-barcode\"></i> -->\n        </button>\n        <p class=\"help-text\" ng-if=\"rfidScanning\">En attente de scan RFID...</p>\n      </div>\n      <!-- FIN NOUVELLE STRUCTURE -->\n      <div class=\"form-field\">\n        <label for=\"user-nom\">Nom:</label>\n        <input type=\"text\" id=\"user-nom\" placeholder=\"Nom de famille\">\n      </div>\n      <div class=\"form-field\">\n        <label for=\"user-prenom\">Prénom:</label>\n        <input type=\"text\" id=\"user-prenom\" placeholder=\"Prénom\">\n      </div>\n      <div class=\"checkbox-field\">\n        <input type=\"checkbox\" id=\"user-admin\">\n        <label for=\"user-admin\">Administrateur</label>\n      </div>\n      <div class=\"checkbox-field\">\n        <input type=\"checkbox\" id=\"user-actif\" checked>\n        <label for=\"user-actif\">Actif</label>\n      </div>\n    </div>\n    <div class=\"form-actions\">\n      <button ng-click=\"cancelUserForm()\" class=\"btn btn-cancel\">Annuler</button>\n      <button ng-click=\"saveUser()\" class=\"btn btn-save\">Enregistrer</button>\n    </div>\n  </div>\n</div>\n\n<script>\n  (function(scope) {\n    // Inject $compile service for dynamic HTML\n    var $compile;\n    try {\n        $compile = angular.element(document.body).injector().get('$compile');\n    } catch(e) {\n        console.error(\"AngularJS $compile service not found. Make sure AngularJS is loaded and the element is part of an ng-app.\", e);\n        $compile = function(element) { return function() {}; };\n    }\n\n    scope.currentEditId = null;\n    scope.rfidScanning = false; // Initialise l'état de scan RFID\n\n    // 1) Charger les utilisateurs\n    scope.loadUsers = function() {\n      scope.send({ topic: 'get_users' });\n    };\n\n    // 2) Afficher le formulaire en mode \"ajout\"\n    scope.showAddUserForm = function() {\n      scope.currentEditId = null;\n      document.getElementById('form-title').textContent = 'Ajouter un utilisateur';\n      document.getElementById('user-id').value = '';\n      document.getElementById('user-rfid').value = '';\n      document.getElementById('user-nom').value = '';\n      document.getElementById('user-prenom').value = '';\n      document.getElementById('user-admin').checked = false;\n      document.getElementById('user-actif').checked = true;\n      document.getElementById('user-form').style.display = 'block';\n      document.getElementById('user-rfid').readOnly = false; // Rendre modifiable au début\n      scope.rfidScanning = false; // Reset l'état du scan\n      document.getElementById('user-rfid').placeholder = 'Entrez le tag RFID manuellement'; // Reset placeholder\n\n      // Fait défiler la page vers le formulaire après qu'il soit affiché\n      document.getElementById('user-form').scrollIntoView({ behavior: 'smooth', block: 'start' });\n      if (scope.$apply) { scope.$apply(); } // Force Angular à mettre à jour la vue (pour rfidScanning)\n    };\n\n    // 3) Passer en mode \"édition\"\n    scope.editUser = function(id, idNum, rfid, nom, prenom, isAdmin, isActive) {\n      scope.currentEditId = id;\n      document.getElementById('form-title').textContent = 'Modifier l\\'utilisateur';\n      document.getElementById('user-id').value = idNum;\n      document.getElementById('user-rfid').value = rfid;\n      document.getElementById('user-nom').value = nom;\n      document.getElementById('user-prenom').value = prenom;\n      document.getElementById('user-admin').checked = isAdmin;\n      document.getElementById('user-actif').checked = isActive;\n      document.getElementById('user-form').style.display = 'block';\n      document.getElementById('user-rfid').readOnly = false; // Rendre modifiable au début\n      scope.rfidScanning = false; // Reset l'état du scan\n      document.getElementById('user-rfid').placeholder = 'Entrez le tag RFID manuellement'; // Reset placeholder\n\n      // Fait défiler la page vers le formulaire après qu'il soit affiché\n      document.getElementById('user-form').scrollIntoView({ behavior: 'smooth', block: 'start' });\n      if (scope.$apply) { scope.$apply(); } // Force Angular à mettre à jour la vue (pour rfidScanning)\n    };\n\n    // 4) Supprimer un utilisateur\n    scope.deleteUser = function(id, prenom, nom) {\n      if (confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${prenom} ${nom} ?`)) {\n        scope.send({ topic: 'delete_user', payload: { id } });\n      }\n    };\n\n    // 5) Annuler le formulaire\n    scope.cancelUserForm = function() {\n      document.getElementById('user-form').style.display = 'none';\n      scope.currentEditId = null;\n      scope.rfidScanning = false; // Désactiver l'état de scan\n      scope.send({ topic: 'rfid/command/mode', payload: 'normal' }); // Ramener l'Arduino en mode normal\n      if (scope.$apply) { scope.$apply(); } // Force Angular à mettre à jour la vue\n    };\n\n    // 6) Sauvegarder (ajout ou mise à jour)\n    scope.saveUser = function() {\n      const data = {\n        id_numerique: document.getElementById('user-id').value,\n        rfid_uid: document.getElementById('user-rfid').value,\n        nom: document.getElementById('user-nom').value,\n        prenom: document.getElementById('user-prenom').value,\n        is_admin: document.getElementById('user-admin').checked,\n        is_active: document.getElementById('user-actif').checked\n      };\n      if (!data.id_numerique || !data.rfid_uid) {\n        alert('L\\'ID numérique et le tag RFID sont obligatoires');\n        return;\n      }\n      const topic = scope.currentEditId ? 'update_user' : 'add_user';\n      if (scope.currentEditId) {\n        data.id = scope.currentEditId;\n      }\n      scope.send({ topic: topic, payload: data });\n      scope.cancelUserForm();\n    };\n\n    // NOUVELLE FONCTION : Démarrer le scan RFID\n    scope.startRfidScan = function() {\n      scope.rfidScanning = true;\n      document.getElementById('user-rfid').value = ''; // Efface le champ\n      document.getElementById('user-rfid').placeholder = 'En attente du scan...';\n      document.getElementById('user-rfid').readOnly = true; // Empêche la saisie manuelle pendant le scan\n      scope.send({ topic: 'rfid/command/mode', payload: 'scan_for_user_form' }); // Envoie la commande à l'Arduino\n      if (scope.$apply) { scope.$apply(); } // Force Angular à mettre à jour la vue\n    };\n\n\n    // 7) Mettre à jour le tableau avec les données reçues\n    function renderUsers(users) {\n      const tbody = document.getElementById('users-tbody');\n      const tempHtml = users.map(u => `\n        <tr>\n          <td>${u.id_numerique || u.id}</td>\n          <td style=\"font-family: monospace;\">${u.rfid_uid}</td>\n          <td>${u.nom || '-'}</td>\n          <td>${u.prenom || '-'}</td>\n          <td>\n            <span class=\"status-tag ${u.is_admin ? 'is-yes' : 'is-no'}\">\n              ${u.is_admin ? 'Oui' : 'Non'}\n            </span>\n          </td>\n          <td>\n            <span class=\"status-tag ${u.is_active ? 'is-yes' : 'is-no'}\">\n              ${u.is_active ? 'Oui' : 'Non'}\n            </span>\n          </td>\n          <td>\n            <button class=\"action-button edit\"\n                    ng-click=\"editUser(${u.id}, '${u.id_numerique}', '${u.rfid_uid}', '${u.nom}', '${u.prenom}', ${u.is_admin}, ${u.is_active})\">\n              ✏️\n            </button>\n            <button class=\"action-button delete\"\n                    ng-click=\"deleteUser(${u.id}, '${u.prenom}', '${u.nom}')\">\n              🗑️\n            </button>\n          </td>\n        </tr>\n      `).join('');\n\n      tbody.innerHTML = tempHtml;\n\n      if (!users.length) {\n        tbody.innerHTML = `<tr><td colspan=\"7\" style=\"text-align:center;color:var(--text-color-light);padding:25px;\">\n          Aucun utilisateur trouvé\n        </td></tr>`;\n      }\n      \n      if ($compile) {\n          $compile(tbody)(scope);\n          if (scope.$apply) { scope.$apply(); }\n      } else {\n          console.warn(\"AngularJS $compile service is not available. ng-click directives might not work.\");\n      }\n    }\n\n    // 8) Écouter les messages entrants (users_data ET fill_rfid_form ET scan_status_message)\n    scope.$watch('msg', function(msg) {\n      if (msg) {\n        if (msg.topic === 'users_data' && Array.isArray(msg.payload)) {\n          renderUsers(msg.payload);\n        }\n\n        // --- Gérer le tag RFID scanné pour le formulaire ---\n        if (msg.topic === 'fill_rfid_form' && typeof msg.payload === 'string') {\n          const rfidInput = document.getElementById('user-rfid');\n          if (rfidInput) {\n            rfidInput.value = msg.payload;\n            rfidInput.readOnly = false; // Rend le champ modifiable à nouveau\n            rfidInput.placeholder = 'Entrez le tag RFID manuellement'; // Reset placeholder\n            rfidInput.focus();\n          }\n          scope.rfidScanning = false; // Désactive l'état de scan dans l'interface\n          scope.send({ topic: 'rfid/command/mode', payload: 'normal' }); // Demande à l'Arduino de revenir en mode normal\n          if (scope.$apply) { scope.$apply(); } // Met à jour la vue Angular pour rfidScanning\n        }\n        // --- Gérer les messages de statut de scan ---\n        if (msg.topic === 'scan_status_message' && typeof msg.payload === 'string') {\n            // Optionnel: Afficher ce message de statut ailleurs si vous avez un ui_text dédié\n            // Pour l'instant, la logique dans le flow Node-RED gère l'affichage du ui_text\n            console.log(\"Statut Scan RFID: \", msg.payload);\n        }\n      }\n    });\n\n    // 9) Chargement initial\n    setTimeout(scope.loadUsers, 500);\n\n  })(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 170,
+        "y": 500,
+        "wires": [
+            [
+                "1fbb33a029b4ac61"
+            ]
+        ]
+    },
+    {
+        "id": "1fbb33a029b4ac61",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire Utilisateurs",
+        "func": "// // Vérifier l'authentification (décommente si nécessaire)\n// if (!flow.get('authenticated')) {\n//     msg.payload = {\n//         type: 'error',\n//         message: 'Authentification requise'\n//     };\n//     return [null, msg];\n// }\n\nconst topic = msg.topic;\nconst payload = msg.payload;\n\nif (topic === 'get_users') {\n    msg.topic = `SELECT id, rfid_uid, prenom, nom, is_admin, is_active FROM utilisateurs`;\n    return [msg, null];\n\n} else if (topic === 'add_user') {\n    // Ajout de PASSWORD() autour du rfid_uid\n    msg.topic = `INSERT INTO utilisateurs (rfid_uid, prenom, nom, is_admin, is_active)\n                 VALUES (PASSWORD('${payload.rfid_uid}'), '${payload.prenom}', '${payload.nom}', ${payload.is_admin}, ${payload.is_active})`;\n    return [msg, null];\n\n} else if (topic === 'update_user') {\n    msg.topic = `UPDATE utilisateurs SET\n                 rfid_uid = PASSWORD('${payload.rfid_uid}'),\n                 prenom = '${payload.prenom}',\n                 nom = '${payload.nom}',\n                 is_admin = ${payload.is_admin},\n                 is_active = ${payload.is_active}\n                 WHERE id = ${payload.id}`;\n    return [msg, null];\n\n} else if (topic === 'delete_user') {\n    msg.topic = `DELETE FROM utilisateurs WHERE id = ${payload.id}`;\n    return [msg, null];\n}\n\nreturn [null, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 500,
+        "wires": [
+            [
+                "5155e5575f518897"
+            ],
+            [
+                "0d709c9f5eda6cba"
+            ]
+        ]
+    },
+    {
+        "id": "5155e5575f518897",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Base Utilisateurs",
+        "x": 890,
+        "y": 440,
+        "wires": [
+            [
+                "9a311310948c0124"
+            ]
+        ]
+    },
+    {
+        "id": "9a311310948c0124",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Réponse DB Utilisateurs",
+        "func": "if (Array.isArray(msg.payload)) {\n    msg.topic = 'users_data';\n    return [msg, null, null];\n} else {\n    const notifMsg = { payload: { type: 'success', message: 'Opération réussie !' } };\n    const refreshMsg = { topic: 'get_users', payload: 'refresh' };\n    return [null, notifMsg, refreshMsg];\n}",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 540,
+        "wires": [
+            [
+                "a4efdeacbc163c12"
+            ],
+            [
+                "0d709c9f5eda6cba"
+            ],
+            [
+                "1fbb33a029b4ac61"
+            ]
+        ]
+    },
+    {
+        "id": "0d709c9f5eda6cba",
+        "type": "ui_toast",
+        "z": "11283d8c2191c29e",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "name": "Notification Utilisateurs",
+        "x": 1000,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "c2a210dce1cd992b",
+        "type": "ui_table",
+        "z": "11283d8c2191c29e",
+        "group": "1af44b3ca37608ee",
+        "name": "Tableau Logs",
+        "order": 1,
+        "width": 9,
+        "height": 4,
+        "columns": [
+            {
+                "field": "timestamp",
+                "title": "Heure",
+                "width": "150",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "rfid_tag",
+                "title": "RFID",
+                "width": "120",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "type_acces",
+                "title": "Type",
+                "width": "100",
+                "align": "center",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "methode",
+                "title": "Méthode",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            }
+        ],
+        "outputs": 0,
+        "cts": false,
+        "x": 1030,
+        "y": 740,
+        "wires": []
+    },
+    {
+        "id": "b9d1b84913c82c45",
+        "type": "ui_chart",
+        "z": "11283d8c2191c29e",
+        "name": "Graphique Stats",
+        "group": "1af44b3ca37608ee",
+        "order": 2,
+        "width": 7,
+        "height": 4,
+        "label": "Accès par jour",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Aucune donnée",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "604800",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#ffbb78",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 820,
+        "y": 800,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "53b29eae6f0a067d",
+        "type": "inject",
+        "z": "11283d8c2191c29e",
+        "name": "Charger Logs",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "load_logs",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 720,
+        "wires": [
+            [
+                "a4f5ac2990e6cb74"
+            ]
+        ]
+    },
+    {
+        "id": "87750f868acd6057",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Requête Logs",
+        "x": 500,
+        "y": 660,
+        "wires": [
+            [
+                "2b15caf062888bcb"
+            ]
+        ]
+    },
+    {
+        "id": "2b15caf062888bcb",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Formateur Logs",
+        "func": "// Formater les données pour le tableau\nif (msg.payload && Array.isArray(msg.payload)) {\n    const formattedLogs = msg.payload.map(log => ({\n        timestamp: log.timestamp,\n        rfid_tag: log.rfid_tag,\n        type_acces: log.type_acces === 'entree' ? '🟢 Entrée' : \n                   log.type_acces === 'sortie' ? '🔵 Sortie' : '🔴 Refusé',\n        methode: log.methode === 'rfid' ? '📱 RFID' : \n                log.methode === 'pin' ? '🔢 PIN' : '🔘 Bouton'\n    }));\n    \n    msg.payload = formattedLogs;\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 700,
+        "wires": [
+            [
+                "c2a210dce1cd992b"
+            ]
+        ]
+    },
+    {
+        "id": "e4de129a9d92c0b6",
+        "type": "inject",
+        "z": "11283d8c2191c29e",
+        "name": "Charger Stats",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "load_stats",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 760,
+        "wires": [
+            [
+                "9e5d36a696deaaea"
+            ]
+        ]
+    },
+    {
+        "id": "ce6f9b90dab01005",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Requête Stats",
+        "x": 400,
+        "y": 780,
+        "wires": [
+            [
+                "8921d16074f307d2"
+            ]
+        ]
+    },
+    {
+        "id": "8921d16074f307d2",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Formateur Stats",
+        "func": "// Formater les données pour le graphique\nif (msg.payload && Array.isArray(msg.payload)) {\n    const chartData = msg.payload.map(stat => ({\n        x: new Date(stat.date).getTime(),\n        y: stat.count\n    }));\n    \n    msg.payload = [{\n        series: ['Accès'],\n        data: [chartData],\n        labels: ['']\n    }];\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 800,
+        "wires": [
+            [
+                "b9d1b84913c82c45"
+            ]
+        ]
+    },
+    {
+        "id": "16421bc28596049f",
+        "type": "mqtt in",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT RFID Scan",
+        "topic": "groupe_5/rfid/scan",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "mqtt_broker_utbm",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 860,
+        "wires": [
+            [
+                "e6881cb91e307c6f",
+                "bdc55067ccc1594c"
+            ]
+        ]
+    },
+    {
+        "id": "e6881cb91e307c6f",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire RFID",
+        "func": "const rfidTag = msg.payload;\n\nif (typeof rfidTag !== 'string' || rfidTag.trim() === '') {\n    node.error('RFID vide ou invalide', msg);\n    return null;\n}\n\n// Échapper les simples quotes\nconst escapedTag = rfidTag.replace(/'/g, \"\\\\'\");\n\n// On compare le résultat de PASSWORD(tag_reçu) avec la colonne rfid_uid\nmsg.topic = `SELECT * FROM utilisateurs WHERE rfid_uid = PASSWORD('${escapedTag}') AND is_active = 1`;\nmsg.rfid_tag = rfidTag;\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 860,
+        "wires": [
+            [
+                "b3d8c35bab5b4c41"
+            ]
+        ]
+    },
+    {
+        "id": "b3d8c35bab5b4c41",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Vérification RFID",
+        "x": 610,
+        "y": 860,
+        "wires": [
+            [
+                "c92631234091bbb3"
+            ]
+        ]
+    },
+    {
+        "id": "c92631234091bbb3",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Réponse RFID",
+        "func": "// ————— Function “Réponse RFID” —————\n// NB: ce nœud doit être configuré pour 2 sorties\n// 1) MQTT → Arduino\n// 2) MySQL → logs_acces\n\n// 1) Récupération du tag\nconst rfidTag = msg.rfid_tag || msg.payload.rfid_tag || msg.payload;\nif (!rfidTag) {\n    node.error(\"Aucun RFID reçu !\", msg);\n    return null;\n}\n\n// 2) Calcul de l’accès\nconst accessGranted   = Array.isArray(msg.payload) && msg.payload.length > 0;\nconst responsePayload = accessGranted ? 'AUTHORIZED' : 'DENIED';\nconst logType         = accessGranted ? 'entree'     : 'refuse';\n\n// 3) Préparation de la réponse MQTT (1ère sortie)\nconst mqttResponse = {\n    topic:   'groupe_5/rfid/response',\n    payload: responsePayload\n};\n\n// 4) Préparation du log SQL (2ème sortie)\n// *** IMPORTANT : MODIFICATION SELON VOTRE DEMANDE ***\n// Les variables sont maintenant directement insérées dans la chaîne SQL.\n// Cette méthode peut être sujette aux INJECTIONS SQL si rfid_uid, type_acces ou details\n// contiennent des caractères spéciaux (comme des apostrophes) qui ne sont pas échappés.\n// Pour des UIDs RFID typiques (hexadécimal), le risque est généralement faible,\n// mais soyez vigilant si les données peuvent provenir de sources non fiables.\nconst sqlMsg = {\n    topic:  `INSERT INTO logs_acces (rfid_uid, type_acces, details) VALUES ('${rfidTag}', '${logType}', 'rfid')`\n    // La propriété 'params' n'est plus nécessaire ici car les valeurs sont intégrées directement.\n};\n\n// 5) On renvoie les deux messages\nreturn [ mqttResponse, sqlMsg ];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 860,
+        "wires": [
+            [
+                "a951d7aae8ab24d0"
+            ],
+            [
+                "7f286b33c8d39eb7"
+            ]
+        ]
+    },
+    {
+        "id": "a951d7aae8ab24d0",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Réponse RFID",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 1080,
+        "y": 880,
+        "wires": []
+    },
+    {
+        "id": "7f286b33c8d39eb7",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Log Accès DB",
+        "x": 1060,
+        "y": 1040,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "528fc545727469b0",
+        "type": "mqtt in",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT PIN Admin",
+        "topic": "groupe_5/pin/input",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "mqtt_broker_utbm",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 120,
+        "y": 940,
+        "wires": [
+            [
+                "8dab372cb362d11a"
+            ]
+        ]
+    },
+    {
+        "id": "8dab372cb362d11a",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire PIN Admin",
+        "func": "const pinCode = msg.payload;\nconst correctPin = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';\n\nlet responsePayload = 'REFUSE';\nlet logType = 'refuse';\n\nif (pinCode === correctPin) {\n    responsePayload = 'ADMIN_MODE';\n    logType = 'entree';\n}\n\n// Réponse MQTT à l'Arduino\nconst mqttResponse = {\n    topic: 'groupe_5/pin/response',\n    payload: responsePayload\n};\n\n// Log de l'accès - CORRECTION ICI\nconst sqlQuery = `INSERT INTO logs_acces (rfid_uid, type_acces, details) VALUES ('ADMIN', '${logType}', 'pin')`;\nconst logMsg = {\n    topic: sqlQuery // msg.topic doit contenir la requête SQL pour le nœud MySQL\n};\n\nreturn [mqttResponse, logMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 940,
+        "wires": [
+            [
+                "1f254da33f585bf5"
+            ],
+            [
+                "7f286b33c8d39eb7"
+            ]
+        ]
+    },
+    {
+        "id": "1f254da33f585bf5",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Réponse PIN",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 760,
+        "y": 940,
+        "wires": []
+    },
+    {
+        "id": "ba75c6140f628d4d",
+        "type": "mqtt in",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Bouton Sortie",
+        "topic": "groupe_5/bouton/sortie",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "mqtt_broker_utbm",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 1020,
+        "wires": [
+            [
+                "bd8dc2e209563c1b"
+            ]
+        ]
+    },
+    {
+        "id": "bd8dc2e209563c1b",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire Bouton",
+        "func": "msg.topic = `INSERT INTO logs_acces (rfid_uid, type_acces, details) VALUES ('SORTIE', 'sortie', 'bouton')`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 1060,
+        "wires": [
+            [
+                "7f286b33c8d39eb7"
+            ]
+        ]
+    },
+    {
+        "id": "29d550130eb45278",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "c4426f0de8289958",
+        "name": "Log Action Admin",
+        "x": 830,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "522631486660827e",
+        "type": "ui_template",
+        "z": "11283d8c2191c29e",
+        "group": "d783cb980c3979fc",
+        "name": "Node-Red Dashboard Custom CSS",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "format": "<style>\n\n\n    /* Variables de couleurs (assurez-vous qu\\'elles sont définies ou remplacez-les par des valeurs directes) */\n\n\n    :root {\n\n\n        --primary-color: #245aa5; /* Un bleu similaire à celui de votre fond */\n\n\n        --accent-color: #b800e9; /* Un violet similaire */\n\n\n        --success-color: #10B981; /* Vert */\n\n\n        --danger-color: #EF4444; /* Rouge */\n\n\n        --warning-color: #F59E0B; /* Orange */\n\n\n        --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);\n\n\n        --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.15);\n\n\n        --border-radius: 10px;\n\n\n    }\n\n\n    body {\n\n    background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);\n\n    background-size: 400% 400%;\n\n    animation: gradient 15s ease infinite;\n\n    height: 100vh;\n\n}\n\n\n    @keyframes gradient {\n\n        0% {\n\n            background-position: 0% 50%;\n\n        }\n\n        50% {\n\n            background-position: 100% 50%;\n\n        }\n\n        100% {\n\n            background-position: 0% 50%;\n\n        }\n\n    }\n\n\n\n\n    /* Top bar */\n\n\n    body.nr-dashboard-theme md-toolbar,\n\n\n    body.nr-dashboard-theme md-content md-card {\n\n\n        background-color: transparent !important;\n\n\n        color: #FFFFFF !important;\n\n\n    }\n\n\n\n    /* ************************************************************ */\n\n\n    /* NOUVELLE RÈGLE CLÉ POUR RENDRE LE FOND DU DASHBOARD TRANSPARENT */\n\n\n    /* Rend le conteneur principal du contenu du dashboard transparent */\n\n\n    body.nr-dashboard-theme md-content {\n\n\n        background-color: transparent !important;\n\n\n    }\n\n\n    /* ************************************************************ */\n\n\n\n\n    /* Left menu (Sidebar) */\n\n\n    body.nr-dashboard-theme md-sidenav {\n\n\n        color: white !important;\n\n\n        background-color: rgba(51, 51, 51, 0.5) !important; /* Semi-transparent */\n\n\n        border: 1px solid rgba(255, 255, 255, 0.4) !important; /* Bordure visible */\n\n\n        box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.2) !important; /* Ombre interne */\n\n\n        backdrop-filter: blur(5px) !important; /* Effet de flou */\n\n\n        -webkit-backdrop-filter: blur(5px) !important;\n\n\n        border-radius: 5px !important; /* Coins arrondis */\n\n\n    }\n\n\n\n    /* Hover selection dans le menu */\n\n\n    a.md-no-style, button.md-no-style {\n\n\n        border-radius: 10px !important;\n\n\n    }\n\n\n\n    /* Élément sélectionné dans le menu */\n\n\n    .nr-menu-item-active div button {\n\n\n        border-right: 4px solid rgb(41 98 255) !important;\n\n\n    }\n\n\n\n    /* List items dans le menu */\n\n\n    body.nr-dashboard-theme md-sidenav div.md-list-item-inner {\n\n\n        color: white !important;\n\n\n        background-color: rgba(40,85,165,1) !important;\n\n\n        border-radius: 10px !important;\n\n\n    }\n\n\n\n    /* Groups (Panneaux de cartes) - Application des styles \\\"verre\\\" */\n\n\n    ui-card-panel {\n\n\n        background-color: rgba(255,255,255,0.1) !important; /* Fond semi-transparent de base */\n\n\n        border-radius: 10px !important;\n\n\n        border: 1px solid rgba(255, 255, 255, 0.2) !important;\n\n\n        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.1);\n\n\n        backdrop-filter: blur(8px) !important;\n\n\n        -webkit-backdrop-filter: blur(8px) !important;\n\n\n        overflow: hidden !important; /* Cache tout ce qui dépasse */\n\n\n    }\n\n\n    .nr-dashboard-theme ui-card-panel {\n\n\n        border: none !important;\n\n\n    }\n\n\n    .nr-dashboard-theme ui-card-panel.pin-panel {\n\n\n        border: 1px solid rgba(255, 255, 255, 0.2) !important; /* Surcharge pour garder la bordure sur le panneau PIN */\n\n\n        min-height: 550px; /* Ajustez cette valeur si votre contenu est plus grand ou plus petit */\n\n\n        display: flex;\n\n\n        flex-direction: column;\n\n\n        justify-content: center;\n\n\n        align-items: center;\n\n\n        text-align: center;\n\n\n        padding: 20px;\n\n\n    }\n\n\n\n\n    /* Nom des groupes (titre du panneau, ex: \\\"Authentification\\\") */\n\n\n    .nr-dashboard-theme ui-card-panel p.nr-dashboard-cardtitle {\n\n\n        color: rgba(255, 255, 255, 0.8) !important;\n\n\n        text-align: center;\n\n\n        font-size: 1.2em;\n\n\n        font-weight: bold;\n\n\n        margin-bottom: 20px !important;\n\n\n        padding-bottom: 10px;\n\n\n        border-bottom: 1px solid rgba(255, 255, 255, 0.1);\n\n\n        width: 100%;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    /* Boutons généraux */\n\n\n    .nr-dashboard-theme .nr-dashboard-button .md-button {\n\n\n        background-color: rgba(255,255,255,.1) !important;\n\n\n    }\n\n\n    .md-button {\n\n\n        border-radius: 10px !important;\n\n\n    }\n\n\n\n    /* Dropdown menu */\n\n\n    .nr-dashboard-theme md-select-menu{\n\n\n        background-color: rgba(40,85,165,1) !important;\n\n\n    }\n\n\n    .nr-dashboard-theme md-select-menu, .nr-dashboard-theme md-select-menu md-option {\n\n\n        background-color: transparent !important;\n\n\n    }\n\n\n    .nr-dashboard-theme .md-select-menu-container {\n\n\n        border-radius: 10px !important;\n\n\n        border: none !important;\n\n\n    }\n\n\n    .nr-dashboard-theme md-select-menu md-option[selected] {\n\n\n        color: white !important;\n\n\n        background-color: #1a3566 !important;\n\n\n    }\n\n\n\n    /* Template (images dans les cartes) */\n\n\n    md-card>img, md-card>md-card-header img, md-card md-card-title-media img {\n\n\n        border-radius: 10px !important;\n\n\n    }\n\n\n\n    /* Color picker text BG */\n\n\n    .nr-dashboard-theme .color-picker-input-wrapper > input {\n\n\n        color: white !important;\n\n\n        background-color: transparent !important;\n\n\n    }\n\n\n\n    /* Authentification Container (visible par défaut) */\n\n\n    .auth-container {\n\n\n        display: flex;\n\n\n        justify-content: center;\n\n\n        align-items: center;\n\n\n        min-height: 100vh;\n\n\n        width: 100%;\n\n\n        position: absolute;\n\n\n        top: 0;\n\n\n        left: 0;\n\n\n        /* Ajout d\\'un fond transparent pour s\\'assurer qu\\'il ne cache pas le body */\n\n\n        background-color: transparent !important;\n\n\n    }\n\n\n\n    /* Styles spécifiques au panneau du PIN (pour l\\'effet glass) */\n\n\n    .pin-panel {\n\n\n        width: 100%;\n\n\n        max-width: 400px;\n\n\n        margin: 20px;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    /* Contenu du panneau du PIN */\n\n\n    .pin-panel .panel-content {\n\n\n        display: flex;\n\n\n        flex-direction: column;\n\n\n        align-items: center;\n\n\n        width: 100%;\n\n\n        box-sizing: border-box;\n\n\n        padding: 0 15px 15px 15px;\n\n\n    }\n\n\n\n    /* Styles pour la section \\\"Contrôle d\\'Accès RFID\\\" */\n\n\n    .rfid-access-control {\n\n\n        margin-bottom: 25px;\n\n\n        width: 100%;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    .rfid-access-control .control-title {\n\n\n        background-color: #333 !important;\n\n\n        color: white;\n\n\n        padding: 12px 20px;\n\n\n        border-radius: 8px;\n\n\n        font-size: 1.1em;\n\n\n        font-weight: 500;\n\n\n        margin-bottom: 10px;\n\n\n        display: inline-flex;\n\n\n        align-items: center;\n\n\n        gap: 8px;\n\n\n        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);\n\n\n        max-width: 100%;\n\n\n        box-sizing: border-box;\n\n\n        text-align: left;\n\n\n        margin-left: auto;\n\n\n        margin-right: auto;\n\n\n    }\n\n\n\n    .rfid-access-control .control-title .icon {\n\n\n        font-size: 1.2em;\n\n\n    }\n\n\n\n    .rfid-access-control .group-info {\n\n\n        background-color: #333 !important;\n\n\n        color: rgba(255, 255, 255, 0.7);\n\n\n        padding: 8px 15px;\n\n\n        border-radius: 8px;\n\n\n        font-size: 0.9em;\n\n\n        display: inline-block;\n\n\n        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);\n\n\n        max-width: 100%;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    /* Styles spécifiques au clavier numérique (Numpad) */\n\n\n    .keypad {\n\n\n        display: grid;\n\n\n        grid-template-columns: repeat(3, 1fr);\n\n\n        gap: 15px;\n\n\n        max-width: 300px;\n\n\n        width: 100%;\n\n\n        margin: 20px auto;\n\n\n        padding: 15px;\n\n\n        background-color: rgba(255, 255, 255, 0.1);\n\n\n        border-radius: 15px;\n\n\n        box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.1), 0 5px 15px rgba(0, 0, 0, 0.2);\n\n\n        backdrop-filter: blur(8px);\n\n\n        -webkit-backdrop-filter: blur(8px);\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    .keypad-btn {\n\n\n        background: rgba(255, 255, 255, 0.2) !important;\n\n\n        border: 1px solid rgba(255, 255, 255, 0.3) !important;\n\n\n        border-radius: 10px !important;\n\n\n        padding: 15px !important;\n\n\n        font-size: 24px !important;\n\n\n        font-weight: 600 !important;\n\n\n        color: white !important;\n\n\n        cursor: pointer !important;\n\n\n        transition: all 0.2s ease !important;\n\n\n        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);\n\n\n        user-select: none;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n    .keypad-btn:hover {\n\n\n        background: rgba(255, 255, 255, 0.3) !important;\n\n\n        transform: translateY(-1px);\n\n\n        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);\n\n\n    }\n\n\n    .keypad-btn:active {\n\n\n        background: rgba(255, 255, 255, 0.4) !important;\n\n\n        transform: translateY(1px);\n\n\n        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);\n\n\n    }\n\n\n    .keypad-btn.btn-clear {\n\n\n        background: var(--danger-color) !important;\n\n\n        color: white !important;\n\n\n    }\n\n\n    .keypad-btn.btn-clear:hover {\n\n\n        background: #DC2626 !important;\n\n\n    }\n\n\n    .keypad-btn.btn-enter {\n\n\n        background: var(--success-color) !important;\n\n\n        color: white !important;\n\n\n    }\n\n\n    .keypad-btn.btn-enter:hover {\n\n\n        background: #059669 !important;\n\n\n    }\n\n\n\n    /* Affichage PIN */\n\n\n    .pin-display {\n\n\n        background: rgba(255, 255, 255, 0.15) !important;\n\n\n        border: 1px solid rgba(255, 255, 255, 0.3) !important;\n\n\n        border-radius: 8px !important;\n\n\n        padding: 15px !important;\n\n\n        text-align: center !important;\n\n\n        font-size: 28px !important;\n\n\n        letter-spacing: 5px !important;\n\n\n        margin: 20px auto !important;\n\n\n        width: calc(100% - 30px);\n\n\n        max-width: 280px;\n\n\n        min-height: 40px !important;\n\n\n        color: white !important;\n\n\n        box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.2);\n\n\n        backdrop-filter: blur(5px);\n\n\n        -webkit-backdrop-filter: blur(5px);\n\n\n        box-sizing: border-box;\n\n\n    }\n\n\n\n    /* Animation d\\'erreur (à déclencher avec JS) */\n\n\n    @keyframes shake {\n\n\n        0%, 100% { transform: translateX(0); }\n\n\n        10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }\n\n\n        20%, 40%, 60%, 80% { transform: translateX(10px); }\n\n\n    }\n\n\n    .keypad.error, .pin-display.error {\n\n\n        animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;\n\n\n        border-color: var(--danger-color) !important;\n\n\n        box-shadow: 0 0 15px var(--danger-color) !important;\n\n\n    }\n\n\n\n    /* Animation de \\\"bounce\\\" (à déclencher avec JS pour les touches individuelles) */\n\n\n    @keyframes bounce {\n\n\n        0%, 100% { transform: translateY(0); }\n\n\n        50% { transform: translateY(-5px); }\n\n\n    }\n\n    /* --- Styles des Boutons Node-RED UI - Version Finalement Corrigée --- */\n\n/* Variables de couleurs (assurez-vous qu'elles sont bien définies au début de votre :root) */\n:root {\n  --primary-color: #245aa5;\n  --accent-color: #b800e9;\n  --success-color: #10B981; /* Vert de base */\n  --danger-color: #EF4444; /* Rouge de base */\n  --warning-color: #F59E0B;\n  --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);\n  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.15);\n  --border-radius: 10px;\n  --white: #FFFFFF;\n  --text-color-light: #eeeeee; /* Pour le texte sur fond transparent/foncé */\n}\n\n\n/* Styles de base pour TOUS les boutons du Dashboard (nr-dashboard-button contient md-button) */\n.nr-dashboard-button .md-button {\n    /* Applique une transition pour toutes les propriétés animées */\n    transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease, color 0.3s ease !important;\n    \n    /* Styles généraux du bouton */\n    border-radius: 5px !important;\n    padding: 8px 16px !important; /* Le padding définit la taille */\n    /* REMOVED: min-width: unset !important; */\n    /* REMOVED: line-height: normal !important; */\n    /* REMOVED: height: auto !important; */\n    text-transform: none !important; /* Empêche la mise en majuscules automatique */\n    font-size: 0.95em !important;\n    display: inline-flex !important;\n    align-items: center !important;\n    justify-content: center !important;\n    gap: 8px !important;\n    box-shadow: var(--shadow) !important; /* Ombre par défaut */\n    cursor: pointer !important;\n}\n\n/* État de survol (hover) pour TOUS les boutons (même s'ils ont une couleur spécifique) */\n.nr-dashboard-button .md-button:hover {\n    transform: translateY(-2px) !important; /* Animation de translation au survol */\n    box-shadow: var(--shadow-lg) !important; /* Ombre plus prononcée au survol */\n}\n\n/* Styles spécifiques pour les boutons avec des classes de couleur */\n\n/* Bouton Ajouter (bleu dégradé) - .btn-add-user */\n.nr-dashboard-button.btn-add-user .md-button {\n    background: linear-gradient(45deg, #23a6d5, #245aa5) !important;\n    color: var(--white) !important;\n}\n.nr-dashboard-button.btn-add-user .md-button:hover {\n    background: linear-gradient(45deg, #23d5ab, #23a6d5) !important;\n}\n\n/* Bouton Annuler - .btn-cancel */\n.nr-dashboard-button.btn-cancel .md-button {\n    background-color: rgba(255, 255, 255, 0.2) !important;\n    color: var(--text-color-light) !important;\n    border: 1px solid rgba(255, 255, 255, 0.3) !important;\n    box-shadow: none !important;\n}\n.nr-dashboard-button.btn-cancel .md-button:hover {\n    background-color: rgba(255, 255, 255, 0.3) !important;\n    transform: translateY(-1px) !important; /* Annule le -2px général si on veut un effet différent */\n    box-shadow: none !important;\n}\n\n/* Bouton Enregistrer - .btn-save */\n.nr-dashboard-button.btn-save .md-button {\n    background-color: var(--success-color) !important; /* Vert de base */\n    color: var(--white) !important;\n}\n.nr-dashboard-button.btn-save .md-button:hover {\n    background-color: #059669 !important; /* Vert foncé au survol pour \"Enregistrer\" */\n}\n\n/* --- BOUTON \"OUVRIR PORTE\" : Classe .btn-success --- */\n/* Cible l'élément md-button à l'intérieur du conteneur nr-dashboard-button.btn-success */\n.nr-dashboard-button.btn-success .md-button {\n    background-color: var(--success-color) !important; /* Couleur VERTE de base pour Ouvrir Porte */\n    color: var(--white) !important; /* Texte blanc */\n}\n\n.nr-dashboard-button.btn-success .md-button:hover {\n    background-color: #0c9b74 !important; /* Vert foncé au survol (ajusté pour être percutant) */\n    /* Les animations transform et box-shadow seront gérées par la règle .nr-dashboard-button .md-button:hover */\n}\n\n/* --- Fin des Styles des Boutons --- */\n\n\n\n    /* Styles pour le texte dans le template */\n\n\n    .nr-dashboard-template p,\n\n\n    .nr-dashboard-template h1,\n\n\n    .nr-dashboard-template h2,\n\n\n    .nr-dashboard-template h3,\n\n\n    .nr-dashboard-template h4 {\n\n\n        color: #eeeeee !important;\n\n\n        background-color: rgba(51, 51, 51, 0.4) !important;\n\n\n        border: 1px solid rgba(255, 255, 255, 0.2) !important;\n\n\n        border-radius: 8px !important;\n\n\n        box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.1) !important;\n\n\n        backdrop-filter: blur(5px) !important;\n\n\n        -webkit-backdrop-filter: blur(5px) !important;\n\n\n        padding: 8px 12px !important;\n\n\n        margin-bottom: 10px !important;\n\n\n        display: inline-block !important;\n\n\n        box-sizing: border-box;\n\n\n    }\n\n    /* Bouton Fermer - Rouge (CORRECTION SPÉCIFIQUE) */\n\n    .nr-dashboard-theme .nr-dashboard-button.btn-danger .md-button {\n\n        background-color: var(--danger-color) !important;\n\n        color: white !important;\n\n        border: none !important;\n\n        transition: all 0.3s ease !important;\n\n        box-shadow: var(--shadow) !important;\n\n    }\n\n    \n    .nr-dashboard-theme .nr-dashboard-button.btn-danger .md-button:hover {\n\n        background-color: #DC2626 !important; /* Version plus foncée du rouge */\n\n        transform: translateY(-2px) !important;\n\n        box-shadow: var(--shadow-lg) !important;\n\n    }\n\n\n    .nr-dashboard-theme .nr-dashboard-button.btn-danger .md-button:active {\n\n        transform: translateY(0) !important;\n\n        box-shadow: var(--shadow) !important;\n\n    }\n\n\n    /* Les autres classes de masquage / affichage */\n\n\n    .admin-panel, .led-control-panel, .door-control-panel, .users-panel, .logs-panel {\n\n\n        display: none !important;\n\n\n    }\n\n\n    .authenticated .auth-container {\n\n\n        display: none !important;\n\n\n    }\n\n\n    .authenticated .admin-panel, .authenticated .led-control-panel,\n\n\n    .authenticated .door-control-panel, .authenticated .users-panel, .authenticated .logs-panel {\n\n\n        display: block !important;\n\n\n    }\n\n\n\n    /* Responsive */\n\n\n    @media (max-width: 768px) {\n\n\n        .pin-panel {\n\n\n            max-width: 90%;\n\n\n            padding: 15px;\n\n\n        }\n\n\n        .pin-panel .panel-content {\n\n\n            padding: 0;\n\n\n        }\n\n\n        .keypad {\n\n\n            max-width: 250px;\n\n\n            gap: 10px;\n\n\n            padding: 10px;\n\n\n        }\n\n\n        .keypad-btn {\n\n\n            font-size: 20px !important;\n\n\n            padding: 12px !important;\n\n\n        }\n\n\n        .pin-display {\n\n\n            font-size: 24px !important;\n\n\n            padding: 12px !important;\n\n\n            width: calc(100% - 0px);\n\n\n        }\n\n\n        .rfid-access-control .control-title,\n\n\n        .rfid-access-control .group-info {\n\n\n            padding: 10px 15px;\n\n\n        }\n\n\n    }\n\n\n   \n\n\n</style> ",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "global",
+        "className": "",
+        "x": 340,
+        "y": 80,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "f37d39a4309495ce",
+        "type": "ui_switch",
+        "z": "11283d8c2191c29e",
+        "name": "ON/OFF LED",
+        "label": "Bandeau LED",
+        "tooltip": "Allumer/Éteindre le bandeau LED",
+        "group": "2251b2424ad7eda6",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "led_power",
+        "topicType": "str",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 140,
+        "y": 400,
+        "wires": [
+            [
+                "5ec28e1de8f1fbd6"
+            ]
+        ]
+    },
+    {
+        "id": "5ec28e1de8f1fbd6",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Gestionnaire ON/OFF LED",
+        "func": "// if (!flow.get('authenticated')) {\n//     msg.payload = {\n//         type: 'error',\n//         message: 'Authentification requise'\n//     };\n//     return [null, msg];\n// }\n\nlet ledConfig = flow.get('led_config') || {color: '#FFFFFF', intensity: 50, power: true};\nledConfig.power = msg.payload;\nflow.set('led_config', ledConfig);\n\nconst mqttMsg = {\n    topic: 'groupe_5/led/power',\n    payload: msg.payload ? 'ON' : 'OFF'\n};\n\nconst notifMsg = {\n    payload: {\n        type: 'info',\n        message: `💡 Bandeau LED ${msg.payload ? 'allumé' : 'éteint'}`\n    }\n};\n\nreturn [mqttMsg, notifMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 380,
+        "wires": [
+            [
+                "932aac58f5076725"
+            ],
+            [
+                "0c82eb370b8f8132"
+            ]
+        ]
+    },
+    {
+        "id": "932aac58f5076725",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Power LED",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 730,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "e92f154bd31dc38e",
+        "type": "remote-access",
+        "z": "11283d8c2191c29e",
+        "confignode": "311d343351eed7e2",
+        "name": "",
+        "verbose": 0,
+        "x": 1020,
+        "y": 300,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "a4f5ac2990e6cb74",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "function 1",
+        "func": "msg.topic = `SELECT rfid_uid, type_acces, details, horodatage AS timestamp FROM logs_acces ORDER BY horodatage DESC LIMIT 50`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 280,
+        "y": 720,
+        "wires": [
+            [
+                "87750f868acd6057"
+            ]
+        ]
+    },
+    {
+        "id": "9e5d36a696deaaea",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "function 2",
+        "func": "msg.topic = `SELECT DATE(horodatage) AS date, COUNT(*) AS count FROM logs_acces GROUP BY DATE(horodatage) ORDER BY date DESC LIMIT 7`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 180,
+        "y": 800,
+        "wires": [
+            [
+                "ce6f9b90dab01005"
+            ]
+        ]
+    },
+    {
+        "id": "144b31a0aaa988b9",
+        "type": "mqtt in",
+        "z": "11283d8c2191c29e",
+        "name": "",
+        "topic": "groupe_5/admin/add_user",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "mqtt_broker_utbm",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 1100,
+        "wires": [
+            [
+                "84c49fe53a87a73d"
+            ]
+        ]
+    },
+    {
+        "id": "84c49fe53a87a73d",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "function 3",
+        "func": "// Récupération du tag depuis msg.payload\nconst rfidTag = msg.payload;\nif (typeof rfidTag !== 'string' || !rfidTag.trim()) {\n    node.error('RFID invalide ou vide', msg);\n    return null;\n}\n// Échapper les apostrophes\nconst safeTag = rfidTag.replace(/'/g, \"\\\\'\");\n\n\nmsg.topic = `\n  INSERT INTO utilisateurs (rfid_uid, prenom, nom, is_admin, is_active)\n  VALUES (\n    PASSWORD('${safeTag}'),\n    '',       /* prenom vide */\n    '',       /* nom vide */\n    0,        /* is_admin = false */\n    1         /* is_active = true */\n  )\n`.replace(/\\s+/g,' ');\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 1120,
+        "wires": [
+            [
+                "a48dceba84e38d83"
+            ]
+        ]
+    },
+    {
+        "id": "a48dceba84e38d83",
+        "type": "mysql",
+        "z": "11283d8c2191c29e",
+        "mydb": "1ea84be9a629fc32",
+        "name": "ajout rfid",
+        "x": 600,
+        "y": 1140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui_button_scan_rfid",
+        "type": "ui_button",
+        "z": "11283d8c2191c29e",
+        "name": "Scanner RFID",
+        "group": "ad5cb242193abded",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🔍 Scanner RFID",
+        "tooltip": "Scanne un tag RFID pour le remplir dans le formulaire",
+        "color": "white",
+        "bgcolor": "#245aa5",
+        "className": "btn-add-user",
+        "icon": "",
+        "payload": "INIT_SCAN_RFID",
+        "payloadType": "str",
+        "topic": "rfid_form_control",
+        "topicType": "str",
+        "x": 260,
+        "y": 1320,
+        "wires": [
+            [
+                "function_init_scan_mode",
+                "ui_text_scan_status"
+            ]
+        ]
+    },
+    {
+        "id": "function_init_scan_mode",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Initialiser Mode Scan",
+        "func": "// Cette fonction est conçue pour être déclenchée par un bouton UI.\n// Elle ne met PAS context.set('scanModeActive', true); comme demandé.\n// Elle simule l'action d'un bouton qui met l'Arduino en 'ADMIN_MODE' et le logue.\n\nconst rfidTagForLog = \"BOUTON_ADMIN\"; // Un identifiant pour le log de cette action\n\nlet responsePayload = '';\nlet logType = '';\n\n// L'exécution de cette fonction implique que le bouton a été \"pressé\".\n// Donc, pas besoin d'un 'if (bouton pressé)' interne si le bouton est l'entrée.\n// Nous vérifions juste si un message a été reçu.\nif (msg.payload !== undefined) {\n    responsePayload = 'ADMIN_MODE'; // Votre demande explicite\n    logType = 'entree';             // Votre demande explicite\n    node.warn(`Bouton pressé : Envoi ${responsePayload} et log ${logType}.`);\n} else {\n    // Cas de fallback si la fonction était appelée sans un message valide (peu probable avec un ui_button)\n    responsePayload = 'ERROR';\n    logType = 'refuse';\n    node.warn(\"La fonction 'Action Bouton Admin Direct' a été appelée sans payload.\");\n}\n\n// --- 1ère sortie : Réponse MQTT vers Arduino ---\n// Vous avez spécifié 'groupe_5/pin/response'. C'est le topic généralement utilisé pour les réponses PIN.\n// Si l'Arduino doit recevoir une instruction différente pour un \"mode scan\" via un bouton,\n// ce topic et payload sont à adapter sur l'Arduino.\nconst mqttResponse = {\n    topic: 'groupe_5/pin/response', // Votre topic demandé\n    payload: responsePayload\n};\n\n// --- 2ème sortie : Log SQL pour la base de données ---\n// Enregistre cette action dans la table logs_acces.\nconst sqlLogMsg = {\n    topic: \"INSERT INTO logs_acces (rfid_uid, type_acces, details) VALUES (?,?,?)\",\n    params: [rfidTagForLog, logType, 'bouton_admin_direct'] // 'bouton_admin_direct' comme détail\n};\n\n// Retourne les deux messages sur leurs sorties respectives\nreturn [mqttResponse, sqlLogMsg];",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 1280,
+        "wires": [
+            [
+                "ui_text_scan_status",
+                "1fc689fcb3eb86d5",
+                "7f286b33c8d39eb7"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_in_rfid_scan",
+        "type": "mqtt in",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT RFID Scan",
+        "topic": "groupe_5/rfid/scan",
+        "qos": "2",
+        "datatype": "auto",
+        "broker": "mqtt_broker_utbm",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 1460,
+        "wires": [
+            [
+                "function_process_rfid_scan"
+            ]
+        ]
+    },
+    {
+        "id": "function_process_rfid_scan",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Traiter Scan RFID pour Formulaire",
+        "func": "const scanModeActive = context.get('scanModeActive') || false;\n\nif (scanModeActive) {\n    const rfidUid = msg.payload;\n    node.warn(`RFID Scanné en mode enregistrement: ${rfidUid}`);\n    \n    // Envoyer l'UID au formulaire via le scope de l'UI Template\n    // Le template du formulaire doit écouter ce topic\n    const uiMsg = {\n        topic: 'fill_rfid_form',\n        payload: rfidUid\n    };\n    \n    // Mettre à jour le message d'état UI\n    const statusMsg = {\n        topic: 'scan_status_message',\n        payload: 'Scan RFID enregistré dans le formulaire.'\n    };\n    \n    // IMPORTANT : Nous ne désactivons PLUS le mode scan ici immédiatement.\n    // Au lieu de cela, nous envoyons un message sur une nouvelle sortie\n    // pour déclencher la désactivation après un délai.\n    const deactivateTrigger = { payload: true }; // Un simple message pour déclencher le délai\n    \n    // Retourne le message pour le formulaire (1ère sortie),\n    // le statut UI (2ème sortie), et le message de déclenchement (3ème sortie)\n    return [uiMsg, statusMsg, deactivateTrigger]; \n} else {\n    node.warn(`Scan RFID reçu, mais le mode d'enregistrement n'est pas actif.`);\n    return null; // Rien à faire si le mode n'est pas actif\n}",
+        "outputs": 3,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 1460,
+        "wires": [
+            [
+                "ui_text_scan_status"
+            ],
+            [],
+            [
+                "delay_deactivate_scan_mode"
+            ]
+        ]
+    },
+    {
+        "id": "ui_text_scan_status",
+        "type": "ui_text",
+        "z": "11283d8c2191c29e",
+        "group": "ad5cb242193abded",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "Statut Scan RFID",
+        "label": "",
+        "format": "<span style=\"font-weight: bold; color: {{msg.payload === 'En attente de scan RFID...' ? 'orange' : 'var(--success-color)'}};\">{{msg.payload}}</span>",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 810,
+        "y": 1380,
+        "wires": []
+    },
+    {
+        "id": "delay_deactivate_scan_mode",
+        "type": "delay",
+        "z": "11283d8c2191c29e",
+        "name": "Délai 5s Désactivation Scan Mode",
+        "pauseType": "delay",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 860,
+        "y": 1460,
+        "wires": [
+            [
+                "set_scan_mode_inactive_function"
+            ]
+        ]
+    },
+    {
+        "id": "set_scan_mode_inactive_function",
+        "type": "function",
+        "z": "11283d8c2191c29e",
+        "name": "Désactiver Scan Mode Enregistrement",
+        "func": "context.set('scanModeActive', false);\n\n// Optionnel: Envoyer un message pour effacer le statut après désactivation\n// Assurez-vous que 'scan_status_message' est le bon topic pour votre UI Text\nreturn { topic: 'scan_status_message', payload: '' };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1010,
+        "y": 1600,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "1fc689fcb3eb86d5",
+        "type": "mqtt out",
+        "z": "11283d8c2191c29e",
+        "name": "MQTT Réponse PIN",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_broker_utbm",
+        "x": 840,
+        "y": 1200,
+        "wires": []
+    },
+    {
+        "id": "bdc55067ccc1594c",
+        "type": "debug",
+        "z": "11283d8c2191c29e",
+        "name": "debug 9",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 400,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "df18d27181bee59e",
+        "type": "ui_spacer",
+        "z": "11283d8c2191c29e",
+        "name": "spacer",
+        "group": "1af44b3ca37608ee",
+        "order": 5,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "6f90d8f5a9c3a670",
+        "type": "ui_spacer",
+        "z": "11283d8c2191c29e",
+        "name": "spacer",
+        "group": "1af44b3ca37608ee",
+        "order": 6,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "5e971b6d6e7ec7a7",
+        "type": "ui_spacer",
+        "z": "11283d8c2191c29e",
+        "name": "spacer",
+        "group": "1af44b3ca37608ee",
+        "order": 7,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "70652ab36ce620f2",
+        "type": "ui_spacer",
+        "z": "11283d8c2191c29e",
+        "name": "spacer",
+        "group": "1af44b3ca37608ee",
+        "order": 8,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "ui_group_auth",
+        "type": "ui_group",
+        "name": "Authentification",
+        "tab": "ui_tab_accueil",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ad5cb242193abded",
+        "type": "ui_group",
+        "name": "Contrôle Porte",
+        "tab": "ui_tab_main",
+        "order": 11,
+        "disp": true,
+        "width": "4",
+        "collapse": false,
+        "className": "door-control-panel"
+    },
+    {
+        "id": "mqtt_broker_utbm",
+        "type": "mqtt-broker",
+        "name": "MQTT UTBM",
+        "broker": "mqtt.ci-ciad.utbm.fr",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "5",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "7d057f824a3671a9",
+        "type": "ui_group",
+        "name": "Contrôle LED",
+        "tab": "ui_tab_main",
+        "order": 7,
+        "disp": true,
+        "width": "4",
+        "collapse": false,
+        "className": "led-control-panel"
+    },
+    {
+        "id": "c4426f0de8289958",
+        "type": "MySQLdatabase",
+        "name": "Base contrôle accès",
+        "host": "127.0.0.1",
+        "port": "3306",
+        "db": "controle_acces_rfid",
+        "tz": "",
+        "charset": "UTF8"
+    },
+    {
+        "id": "16bae5d3fea2dd40",
+        "type": "ui_group",
+        "name": "Gestion Utilisateurs",
+        "tab": "ui_tab_main",
+        "order": 16,
+        "disp": true,
+        "width": 20,
+        "collapse": false,
+        "className": "users-panel"
+    },
+    {
+        "id": "1af44b3ca37608ee",
+        "type": "ui_group",
+        "name": "Logs d'Accès",
+        "tab": "ui_tab_main",
+        "order": 5,
+        "disp": true,
+        "width": 16,
+        "collapse": false,
+        "className": "logs-panel"
+    },
+    {
+        "id": "d783cb980c3979fc",
+        "type": "ui_group",
+        "name": "Demo",
+        "tab": "0449b3b1fea99d52",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "2251b2424ad7eda6",
+        "type": "ui_group",
+        "name": "Contrôle LED",
+        "tab": "ui_tab_main",
+        "order": 9,
+        "disp": true,
+        "width": "4",
+        "collapse": false,
+        "className": "led-control-panel"
+    },
+    {
+        "id": "311d343351eed7e2",
+        "type": "remote-config",
+        "name": "Node-RED UI",
+        "host": "localhost",
+        "protocol": "http",
+        "port": "1880",
+        "baseurl": "/ui",
+        "instancehash": "rnpezca6uloo1x6ny8s5ghzhgnqibfh2zvn7z96se03elrnp52ijs33pthwnzvue",
+        "server": "nodered04.remote-red.com",
+        "region": "de"
+    },
+    {
+        "id": "1ea84be9a629fc32",
+        "type": "MySQLdatabase",
+        "name": "Base contrôle accès",
+        "host": "127.0.0.1",
+        "port": "3306",
+        "db": "controle_acces_rfid",
+        "tz": "",
+        "charset": "UTF8"
+    },
+    {
+        "id": "ui_tab_accueil",
+        "type": "ui_tab",
+        "name": "Accueil",
+        "icon": "home",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ui_tab_main",
+        "type": "ui_tab",
+        "name": "Dashboard",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "0449b3b1fea99d52",
+        "type": "ui_tab",
+        "name": "Demo",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    }
+]

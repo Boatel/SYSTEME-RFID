@@ -8,7 +8,7 @@ Ce projet implémente une solution complète de sécurisation d'accès physique.
 ![MySQL](https://img.shields.io/badge/Database-MySQL-blue?style=for-the-badge&logo=mysql)
 ![MQTT](https://img.shields.io/badge/Protocol-MQTT-orange?style=for-the-badge&logo=mqtt)
 
-## 🚀 Fonctionnalités Principales
+## Fonctionnalités Principales
 
 ### 1. Contrôle d'Accès & Sécurité
 * **Double Authentification :** Support de badges RFID et authentification par code PIN sécurisé.
@@ -27,7 +27,7 @@ Ce projet implémente une solution complète de sécurisation d'accès physique.
 * **Communication :** Protocole **MQTT** pour les échanges asynchrones avec les microcontrôleurs (Arduino/ESP).
 * **Base de Données :** **MySQL** pour la persistance des utilisateurs et l'historique des logs.
 
-## 📦 Installation & Démarrage
+## Installation & Démarrage
 
 Ce projet nécessite un environnement Node-RED et un serveur MySQL.
 
@@ -40,7 +40,16 @@ Ce projet nécessite un environnement Node-RED et un serveur MySQL.
 3.  **Déploiement :**
     * Cliquer sur "Deploy".
     * Accéder à l'interface via `http://localhost:1880/ui`.
+  
+## Note sur le Design (CSS)
+
+Le fichier `flows.json` inclut un nœud **"Node-Red Dashboard Custom CSS"** pour appliquer un thème *Glassmorphism* et rendre l'interface responsive.
+
+⚠️ **Dépannage :** Si vous rencontrez des problèmes d'affichage (écran gris ou éléments illisibles) lors de l'importation :
+1. Localisez le nœud bleu clair nommé `Node-Red Dashboard Custom CSS`.
+2. Désactivez-le ou supprimez-le.
+3. Redéployez le flux pour revenir au thème Node-RED par défaut.
 
 ---
 *Réalisé par Bilel HENNI (Logique Node-RED, SQL & Dashboard) - 2025*
-*Projet de groupe incluant une partie Hardware (Arduino) non présente dans ce dépôt.*
+*Projet de groupe incluant une partie Hardware (Arduino) et maquettage non présente dans ce dépôt.*
